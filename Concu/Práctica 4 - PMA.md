@@ -592,7 +592,7 @@ Process Cliente[id: 0..N-1]
 }
 
 Process Empleado
-{ cola libres, esperando;
+{ cola libres;
   int idC, cab, ok, i;
   text t;
   for i = 0 to 9  push(libres, i);
@@ -601,14 +601,12 @@ Process Empleado
   { receive aviso(ok);
     if (empty(pagar) AND not empty(libres)) ->
           receive pedirCabina(idC);
-          if (empty(libres)) push(esperando, idC)
-          else { pop(libres, cab); send asignar[idC](cab); }
-    □  (not empty(pagar)) ->
-          receive pagar(idC, cab);
-          t = Cobrar();
-          send ticket[idC](t);
-          if (not empty(esperando)) { pop(esperando, idC); send asignar[idC](cab); }
-          else push(libres, cab);
+          send asignar[idC](pop(libres))
+    □  
+	  receive pagar(idC, cab);
+	  push(libres, cab)
+	  t = Cobrar();
+	  send ticket[idC](t);
     fi
   }
 }
