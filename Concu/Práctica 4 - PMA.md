@@ -571,3 +571,45 @@ Process Coordinador
 	}
 }
 ```
+
+
+```
+chan pedirCabina(int);              // idCliente
+chan pagar(int, int);               // idCliente, idCabina
+chan asignar[N](int);               // idCabina
+chan ticket[N](text);
+chan aviso(int);
+
+Process Cliente[id: 0..N-1]
+{ int cab; text t;
+  send pedirCabina(id);
+  send aviso(1);
+  receive asignar[id](cab);
+  UsarCabina(cab);
+  send pagar(id, cab);
+  send aviso(1);
+  receive ticket[id](t);
+}
+
+Process Empleado
+{ cola libres, esperando;
+  int idC, cab, ok, i;
+  text t;
+  for i = 0 to 9  push(libres, i);
+
+  while (true)
+  { receive aviso(ok);
+    if (empty(pagar) AND not empty(libres)) ->
+          receive pedirCabina(idC);
+          if (empty(libres)) push(esperando, idC)
+          else { pop(libres, cab); send asignar[idC](cab); }
+    □  (not empty(pagar)) ->
+          receive pagar(idC, cab);
+          t = Cobrar();
+          send ticket[idC](t);
+          if (not empty(esperando)) { pop(esperando, idC); send asignar[idC](cab); }
+          else push(libres, cab);
+    fi
+  }
+}
+```
